@@ -22,7 +22,7 @@
  *   PORT          — listen port (default 3000)
  *   SESSION_DIR   — where Baileys auth folders live (default ./sessions)
  *   SERVERS_JSON  — JSON array overriding the server picker, e.g.
- *                   [{"id":"server1","name":"Server 1 — Uppcoder Spark","url":"https://..."}]
+ *                   [{"id":"server1","name":"Server 1","url":"https://..."}]
  *   LOG_LEVEL     — pino level (default info)
  *   HTTPS_PROXY / HTTP_PROXY — honoured for WhatsApp connections, same as the bot.
  *
@@ -230,8 +230,8 @@ async function startPairing(phone) {
 // ── Server picker ───────────────────────────────────────────────────────
 function defaultServers() {
     return [
-        { id: 'server1', name: 'Server 1 — Uppcoder Spark', url: '' },
-        { id: 'server2', name: 'Server 2 — EUserv', url: '' }
+        { id: 'server1', name: 'Server 1', url: '' },
+        { id: 'server2', name: 'Server 2', url: '' }
     ];
 }
 

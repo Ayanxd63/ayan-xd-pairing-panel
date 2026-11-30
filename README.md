@@ -24,7 +24,7 @@ npm start
 |---|---|---|
 | `PORT` | `3000` | Listen port |
 | `SESSION_DIR` | `./sessions` | Where Baileys auth folders live (persist this!) |
-| `SERVERS_JSON` | — | JSON array overriding the server picker, e.g. `[{"id":"server1","name":"Server 1 — Uppcoder Spark","url":"https://panel1.example.com"}]`. Empty `url` = same origin. |
+| `SERVERS_JSON` | — | JSON array overriding the server picker, e.g. `[{"id":"server1","name":"Server 1","url":"https://panel1.example.com"}]`. Empty `url` = same origin. |
 | `LOG_LEVEL` | `info` | pino log level |
 | `HTTPS_PROXY` / `HTTP_PROXY` | — | Honoured for WhatsApp connections (same as the bot) |
 
@@ -42,25 +42,25 @@ WhatsApp credentials).
 - `GET /api/status/:number` → `{ ok: true, number, status, pairedAt }`
   (`none` / `waiting` / `paired` / `failed` / `expired`)
 
-## Deploy — Uppcoder Spark (Node stack)
+## Deploy — First host (Node stack)
 
 1. Push this folder to a GitHub repo (or the panel folder of your bot repo).
-2. In Uppcoder: create a **Node** stack from the repo.
+2. On the first host: create a **Node** stack from the repo.
 3. Start command: `npm start` (runs `node server.js`).
-4. Port: Uppcoder gives the stack its own HTTPS address — set `PORT` to the
-   port Uppcoder assigns, or leave `3000` if it forwards to it (check the
+4. Port: The host gives the stack its own HTTPS address — set `PORT` to the
+   port the host assigns, or leave `3000` if it forwards to it (check the
    stack's port settings).
-5. **Persistence warning:** the free Spark plan is a cloud dev environment,
+5. **Persistence warning:** the free plan is a cloud dev environment,
    not a VPS. Confirm `sessions/` survives restarts/redeploys on your stack;
    if it does not, paired sessions will be lost and numbers must pair again.
    Also note the 500 CPU-seconds/day free limit — an idle bot uses little,
    but heavy pairing traffic can eat it.
 6. Point the other deployment at this one: edit `public/config.js` on the
-   EUserv copy (or set `SERVERS_JSON`) so its picker lists both backends.
+   second host's copy (or set `SERVERS_JSON`) so its picker lists both backends.
 
-## Deploy — EUserv VS2-free (real VPS)
+## Deploy — Second host (real VPS)
 
-1. Order VS2-free, wait for the account verification/review, install
+1. Order the free VPS plan, wait for the account verification/review, install
    Debian/Ubuntu from the panel, SSH in.
 2. Install Node.js 18+ (NodeSource or `nvm`), git, and PM2:
    `npm install -g pm2`
@@ -70,7 +70,7 @@ WhatsApp credentials).
    (or use a systemd unit instead of PM2).
 5. Open the port in the firewall (`ufw allow 3000/tcp`) and, if you want
    HTTPS, put Caddy/Nginx in front.
-6. **Networking warning:** VS2-free is **IPv6-only** (no free IPv4).
+6. **Networking warning:** The free VPS plan is **IPv6-only** (no free IPv4).
    The panel's web page works over IPv6, but Baileys must reach WhatsApp —
    outbound IPv4 needs NAT64/DNS64 setup, which is unproven for WhatsApp.
    Test pairing end-to-end before telling users it works. Also renew the
