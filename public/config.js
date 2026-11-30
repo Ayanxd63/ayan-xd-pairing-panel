@@ -9,6 +9,6 @@
  * env var (GET /api/servers); if the backend returns a list, it wins.
  */
 window.PAIRING_SERVERS = [
-  { id: 'server1', name: 'Server 1 — Uppcoder Spark', url: '' },
-  { id: 'server2', name: 'Server 2 — EUserv', url: '' }
+  { id: 'server1', name: 'Server 1', url: '' },
+  { id: 'server2', name: 'Server 2', url: '' }
 ];
