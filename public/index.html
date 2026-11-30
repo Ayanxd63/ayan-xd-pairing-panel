@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AYAN XD — Pairing Panel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0a1128;
+    --navy-2: #101c42;
+    --navy-3: #16245c;
+    --gold: #f5c518;
+    --gold-2: #d4af37;
+    --gold-soft: #ffe98a;
+    --text: #eef1ff;
+    --muted: #9aa5cf;
+    --card: #111c44;
+    --line: #26356e;
+    --green: #2fd47c;
+    --red: #ff5d6c;
+  }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: var(--navy);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(700px 320px at 50% -80px, rgba(245,197,24,.16), transparent 70%),
+      radial-gradient(500px 300px at 100% 110%, rgba(38,53,110,.55), transparent 70%);
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 28px 18px 48px; }
+  header { text-align: center; margin-bottom: 22px; }
+  .logo {
+    display: inline-block;
+    font-size: 30px; font-weight: 900; letter-spacing: 2px;
+    color: var(--gold);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 8px 18px;
+    box-shadow: 0 0 28px rgba(245,197,24,.25);
+  }
+  .logo span { color: var(--text); }
+  header p { color: var(--muted); margin-top: 10px; font-size: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  h2 { font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--gold-soft); margin-bottom: 12px; }
+  .servers { display: grid; gap: 10px; }
+  .server {
+    display: flex; align-items: center; gap: 12px;
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 14px; cursor: pointer; background: var(--navy-2);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .server:hover { border-color: var(--gold-2); }
+  .server.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(245,197,24,.22); }
+  .server .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex: none; }
+  .server .dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .server .name { font-weight: 700; font-size: 15px; }
+  .server .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .server .tag { margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--navy); background: var(--gold); border-radius: 20px; padding: 4px 9px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .numrow { display: flex; gap: 8px; }
+  input[type="tel"] {
+    flex: 1; font-size: 18px; padding: 13px 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--navy-2); color: var(--text);
+    outline: none; letter-spacing: 1px; min-width: 0;
+  }
+  input[type="tel"]:focus { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 7px; }
+  .btn {
+    width: 100%; margin-top: 14px; padding: 15px; font-size: 17px; font-weight: 800;
+    letter-spacing: .5px; color: var(--navy); background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    border: none; border-radius: 12px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(245,197,24,.35);
+  }
+  .btn:disabled { opacity: .55; cursor: wait; box-shadow: none; }
+  .codebox { text-align: center; padding: 8px 0 2px; }
+  .code {
+    font-size: 40px; font-weight: 900; letter-spacing: 6px; color: var(--gold);
+    font-family: "Consolas", "Courier New", monospace;
+    text-shadow: 0 0 22px rgba(245,197,24,.35);
+  }
+  .code.small { font-size: 15px; letter-spacing: 1px; color: var(--muted); text-shadow: none; font-family: inherit; font-weight: 600; }
+  .copybtn {
+    margin-top: 10px; padding: 10px 18px; font-size: 14px; font-weight: 700;
+    color: var(--gold); background: transparent; border: 1px solid var(--gold);
+    border-radius: 10px; cursor: pointer;
+  }
+  .msg { margin-top: 12px; font-size: 14px; line-height: 1.5; min-height: 20px; }
+  .msg.err { color: var(--red); }
+  .msg.ok { color: var(--green); }
+  .msg.info { color: var(--muted); }
+  ol.steps { padding-left: 20px; line-height: 1.9; font-size: 14.5px; }
+  ol.steps b { color: var(--gold-soft); }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .status .dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.7; }
+  footer b { color: var(--gold-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">AYAN <span>XD</span></div>
+    <p>MINI BOT &bull; WhatsApp Pairing Panel</p>
+  </header>
+
+  <div class="card">
+    <h2>1 &mdash; Choose Server</h2>
+    <div class="servers" id="servers"></div>
+  </div>
+
+  <div class="card">
+    <h2>2 &mdash; Your WhatsApp Number</h2>
+    <label for="number">Number with country code (no + , no spaces)</label>
+    <div class="numrow">
+      <input id="number" type="tel" inputmode="numeric" autocomplete="tel"
+             placeholder="923001234567" maxlength="15">
+    </div>
+    <div class="hint">Example: Pakistan <b>923001234567</b> &nbsp;•&nbsp; India <b>919876543210</b></div>
+    <button class="btn" id="genBtn">⚡ GENERATE PAIR CODE</button>
+    <div class="msg info" id="msg"></div>
+  </div>
+
+  <div class="card" id="codeCard" style="display:none">
+    <h2>3 &mdash; Your Pair Code</h2>
+    <div class="codebox">
+      <div class="code" id="code">--------</div>
+      <button class="copybtn" id="copyBtn">📋 Copy Code</button>
+    </div>
+    <div class="msg ok" id="pairStatus" style="text-align:center"></div>
+  </div>
+
+  <div class="card">
+    <h2>How to Link</h2>
+    <ol class="steps">
+      <li>Open <b>WhatsApp</b> on your phone</li>
+      <li>Go to <b>Linked devices</b></li>
+      <li>Tap <b>Link a device</b>, then <b>Link with phone number instead</b></li>
+      <li>Enter the <b>8-digit code</b> above</li>
+      <li>Wait for <b>AYAN XD MINI BOT</b> to connect ✅</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <div class="status"><span class="dot off" id="healthDot"></span><span id="healthText">Checking backend…</span></div>
+  </div>
+
+  <footer>
+    <b>AYAN XD MINI BOT</b> &bull; Pairing Panel v1.0<br>
+    Your number is used only to pair this bot. Never share your code with anyone.
+  </footer>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var servers = (window.PAIRING_SERVERS && window.PAIRING_SERVERS.length)
+    ? window.PAIRING_SERVERS.slice()
+    : [
+      { id: 'server1', name: 'Server 1 — Uppcoder Spark', url: '' },
+      { id: 'server2', name: 'Server 2 — EUserv', url: '' }
+    ];
+  var selected = servers[0];
+  var currentNumber = null;
+  var statusTimer = null;
+
+  var serversEl = document.getElementById('servers');
+  var numEl = document.getElementById('number');
+  var btn = document.getElementById('genBtn');
+  var msgEl = document.getElementById('msg');
+  var codeCard = document.getElementById('codeCard');
+  var codeEl = document.getElementById('code');
+  var pairStatusEl = document.getElementById('pairStatus');
+  var healthDot = document.getElementById('healthDot');
+  var healthText = document.getElementById('healthText');
+
+  function apiBase(server) {
+    return (server && server.url) ? server.url.replace(/\/$/, '') : '';
+  }
+  function setMsg(text, cls) {
+    msgEl.textContent = text;
+    msgEl.className = 'msg ' + (cls || 'info');
+  }
+  function renderServers() {
+    serversEl.innerHTML = '';
+    servers.forEach(function (s) {
+      var div = document.createElement('div');
+      div.className = 'server' + (s === selected ? ' sel' : '');
+      div.innerHTML =
+        '<span class="dot" data-dot="' + s.id + '"></span>' +
+        '<span><span class="name"></span><div class="sub"></div></span>' +
+        '<span class="tag">PAIRING</span>';
+      div.querySelector('.name').textContent = s.name;
+      div.querySelector('.sub').textContent = s.url ? s.url : 'This deployment';
+      div.onclick = function () { selected = s; renderServers(); checkHealth(); };
+      serversEl.appendChild(div);
+    });
+  }
+  function markServerDown(id) {
+    var d = serversEl.querySelector('[data-dot="' + id + '"]');
+    if (d) d.classList.add('off');
+  }
+  function checkHealth() {
+    var base = apiBase(selected);
+    fetch(base + '/api/health')
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) {
+          healthDot.classList.remove('off');
+          healthText.textContent = 'Backend online — ' + selected.name + ' (v' + (j.version || '?') + ')';
+        } else { throw new Error('bad health'); }
+      })
+      .catch(function () {
+        healthDot.classList.add('off');
+        healthText.textContent = 'Backend unreachable — ' + selected.name;
+        markServerDown(selected.id);
+      });
+  }
+  function pollStatus() {
+    if (!currentNumber) return;
+    fetch(apiBase(selected) + '/api/status/' + encodeURIComponent(currentNumber))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        if (j.status === 'paired') {
+          pairStatusEl.textContent = '✅ Paired! Bot connected — you can close this page.';
+          if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+        } else if (j.status === 'expired' || j.status === 'failed') {
+          pairStatusEl.textContent = 'Code expired — press GENERATE PAIR CODE again for a fresh code.';
+          if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+        }
+      })
+      .catch(function () { /* keep polling */ });
+  }
+
+  btn.onclick = function () {
+    var number = numEl.value.replace(/[^0-9]/g, '');
+    if (number.length < 7 || number.length > 15 || number.charAt(0) === '0') {
+      setMsg('Sahi number daalo — country code ke saath, sirf digits (7–15). Example: 923001234567', 'err');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = '⏳ Generating… (up to 2 min)';
+    setMsg('WhatsApp se code mang rahe hain — please wait, page band mat karo…', 'info');
+    codeCard.style.display = 'none';
+    if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+
+    var ctrl = new AbortController();
+    var to = setTimeout(function () { ctrl.abort(); }, 150000);
+    fetch(apiBase(selected) + '/api/pair', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ number: number }),
+      signal: ctrl.signal
+    })
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+      .then(function (res) {
+        clearTimeout(to);
+        btn.disabled = false;
+        btn.textContent = '⚡ GENERATE PAIR CODE';
+        var j = res.body;
+        if (j && j.ok && j.code) {
+          currentNumber = number;
+          codeEl.textContent = j.code;
+          codeCard.style.display = 'block';
+          pairStatusEl.textContent = 'Enter this code in WhatsApp now — waiting for link…';
+          setMsg('Code mil gaya! Upar wale steps follow karo.', 'ok');
+          codeCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          statusTimer = setInterval(pollStatus, 5000);
+        } else if (j && j.alreadyPaired) {
+          setMsg(j.error || 'Number pehle se paired hai.', 'ok');
+        } else {
+          setMsg((j && j.error) || 'Pairing nahi ho saki. Dobara try karo.', 'err');
+        }
+      })
+      .catch(function (e) {
+        clearTimeout(to);
+        btn.disabled = false;
+        btn.textContent = '⚡ GENERATE PAIR CODE';
+        setMsg(e && e.name === 'AbortError'
+          ? 'Time out ho gaya — dobara try karo.'
+          : 'Backend se connect nahi ho saka. Server check karo ya doosra server try karo.', 'err');
+      });
+  };
+
+  document.getElementById('copyBtn').onclick = function () {
+    var code = codeEl.textContent;
+    if (!code || code.indexOf('-') === -1) return;
+    function done() { pairStatusEl.textContent = 'Code copied! 📋'; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = code; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+  };
+
+  numEl.addEventListener('input', function () {
+    numEl.value = numEl.value.replace(/[^0-9]/g, '').slice(0, 15);
+  });
+
+  renderServers();
+  // Prefer the backend's own server list when it has one.
+  fetch('/api/servers')
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.ok && Array.isArray(j.servers) && j.servers.length) {
+        servers = j.servers;
+        selected = servers[0];
+        renderServers();
+      }
+    })
+    .catch(function () { /* config.js list stands */ })
+    .finally(function () { checkHealth(); });
+})();
+</script>
+</body>
+</html>
