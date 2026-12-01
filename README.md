@@ -24,7 +24,9 @@ npm start
 |---|---|---|
 | `PORT` | `3000` | Listen port |
 | `SESSION_DIR` | `./sessions` | Where Baileys auth folders live (persist this!) |
-| `SERVERS_JSON` | — | JSON array overriding the server picker, e.g. `[{"id":"server1","name":"Server 1","url":"https://panel1.example.com"}]`. Empty `url` = same origin. |
+| `LOCAL_SERVER_ID` | `server1` | This deployment's id in the picker |
+| `LOCAL_SERVER_NAME` | `Server 1` | This deployment's label in the picker |
+| `UPSTREAMS_JSON` | — | JSON array of the OTHER deployments, e.g. `[{"id":"server2","name":"Server 2","url":"https://second.example.com"},{"id":"server3","name":"Server 3","url":"https://third.example.com"}]`. **Server-side only** — these URLs are never sent to the browser. |
 | `LOG_LEVEL` | `info` | pino log level |
 | `HTTPS_PROXY` / `HTTP_PROXY` | — | Honoured for WhatsApp connections (same as the bot) |
 
@@ -34,61 +36,77 @@ WhatsApp credentials).
 
 ## API
 
-- `GET /api/health` → `{ ok: true, service, version, uptimeSec, activePairings, pairedCount }`
-- `GET /api/servers` → `{ ok: true, servers: [{ id, name, url }] }`
-- `POST /api/pair` `{ "number": "923001234567" }` → `{ ok: true, number, code }`
-  (8-digit code; `400` bad number, `409` pairing already running,
-  `429` more than 3 attempts/hour, `502` WhatsApp unreachable)
-- `GET /api/status/:number` → `{ ok: true, number, status, pairedAt }`
+All calls are same-origin from the browser — the page never talks to any
+other backend directly.
+
+- `GET /api/health` → `{ ok: true, service, version, server, uptimeSec, activePairings, pairedCount }`
+  (add `?server=<id>` to check another deployment's health through this one)
+- `GET /api/servers` → `{ ok: true, servers: [{ id, name, local }] }` —
+  generic labels only, **no URLs**
+- `POST /api/pair` `{ "number": "923001234567", "server": "server1" }` →
+  `{ ok: true, number, code }` (8-digit code; `400` bad number or unknown
+  server, `409` pairing already running, `429` more than 3 attempts/hour,
+  `502` WhatsApp unreachable or the chosen deployment is down)
+- `GET /api/status/:number?server=<id>` → `{ ok: true, number, status, pairedAt }`
   (`none` / `waiting` / `paired` / `failed` / `expired`)
 
-## Deploy — First host (Node stack)
+## Deploy
 
 1. Push this folder to a GitHub repo (or the panel folder of your bot repo).
-2. On the first host: create a **Node** stack from the repo.
+2. On the host: create a **Node** stack/app from the repo.
 3. Start command: `npm start` (runs `node server.js`).
-4. Port: The host gives the stack its own HTTPS address — set `PORT` to the
+4. Port: the host gives the app its own HTTPS address — set `PORT` to the
    port the host assigns, or leave `3000` if it forwards to it (check the
-   stack's port settings).
-5. **Persistence warning:** the free plan is a cloud dev environment,
-   not a VPS. Confirm `sessions/` survives restarts/redeploys on your stack;
-   if it does not, paired sessions will be lost and numbers must pair again.
-   Also note the 500 CPU-seconds/day free limit — an idle bot uses little,
+   app's port settings).
+5. **Persistence warning:** some free tiers wipe files on reboot/redeploy.
+   Confirm `sessions/` survives restarts/redeploys on your app; if it does
+   not, paired sessions will be lost and numbers must pair again. Also
+   check the free tier's CPU-seconds/day limit — an idle panel uses little,
    but heavy pairing traffic can eat it.
-6. Point the other deployment at this one: edit `public/config.js` on the
-   second host's copy (or set `SERVERS_JSON`) so its picker lists both backends.
 
-## Deploy — Second host (real VPS)
+## Linking three deployments
 
-1. Order the free VPS plan, wait for the account verification/review, install
-   Debian/Ubuntu from the panel, SSH in.
-2. Install Node.js 18+ (NodeSource or `nvm`), git, and PM2:
-   `npm install -g pm2`
-3. Clone the repo, `cd pairing-panel && npm install`.
-4. Run with PM2 so it restarts and survives reboots:
-   `PORT=3000 pm2 start server.js --name ayan-pairing && pm2 save && pm2 startup`
-   (or use a systemd unit instead of PM2).
-5. Open the port in the firewall (`ufw allow 3000/tcp`) and, if you want
-   HTTPS, put Caddy/Nginx in front.
-6. **Networking warning:** The free VPS plan is **IPv6-only** (no free IPv4).
-   The panel's web page works over IPv6, but Baileys must reach WhatsApp —
-   outbound IPv4 needs NAT64/DNS64 setup, which is unproven for WhatsApp.
-   Test pairing end-to-end before telling users it works. Also renew the
-   contract manually every month or the server is deleted.
-7. Point the other deployment at this one via `public/config.js` /
-   `SERVERS_JSON` as above.
+Each deployment serves the same frontend. Give each one its own id and
+point it at the other two with `UPSTREAMS_JSON` — the picker then offers
+all three as generic Server 1 / Server 2 / Server 3, and pair/status
+calls to the other two are proxied server-side. The browser never sees
+any backend URL.
 
-## How the two deployments connect
+| Deployment | `LOCAL_SERVER_ID` / `LOCAL_SERVER_NAME` | `UPSTREAMS_JSON` |
+|---|---|---|
+| First | `server1` / `Server 1` | server2 + server3 URLs |
+| Second | `server2` / `Server 2` | server1 + server3 URLs |
+| Third | `server3` / `Server 3` | server1 + server2 URLs |
 
-Each deployment serves the same frontend. The server picker lists both
-backends (URLs from `public/config.js` or `SERVERS_JSON`); picking one
-sends `/api/*` calls to that backend (CORS is open on `/api`). Default is
+Example for the first deployment (replace the example URLs with the real
+addresses of the other two deployments):
+
+```bash
+LOCAL_SERVER_ID=server1
+LOCAL_SERVER_NAME="Server 1"
+UPSTREAMS_JSON='[{"id":"server2","name":"Server 2","url":"https://second.example.com"},{"id":"server3","name":"Server 3","url":"https://third.example.com"}]'
+```
+
+With no `UPSTREAMS_JSON` set, a deployment works standalone exactly as
+before (picker shows its own two generic entries). Rate limiting
+(3 attempts/hour per number) is applied on this deployment **before**
+proxying, so one number cannot burn attempts on every deployment at once.
+If an upstream deployment is down, the API returns a clean `502`
+("…is down right now — try another server") and the page marks that
+server's dot red.
+
+## How the deployments connect
+
+Each deployment serves the same frontend. The server picker lists the
+backends by generic id (from `GET /api/servers`); picking one sends
+`/api/pair` and `/api/status` to this deployment, which handles the local
+server directly and proxies the others to their backends. Default is
 same-origin, so a single deployment works standalone with no edits.
 
 ## Limits (honest)
 
-- A pairing code only appears if this server can actually reach WhatsApp
-  (websocket). No network to WhatsApp = clean JSON error, no code.
+- A pairing code only appears if the chosen deployment can actually reach
+  WhatsApp (websocket). No network to WhatsApp = clean JSON error, no code.
 - After the code is entered and the connection opens, this panel ends its
   socket. The **real bot** must then load `sessions/<phone>/` to run —
   this panel pairs numbers, it does not run the bot's commands.
@@ -96,3 +114,6 @@ same-origin, so a single deployment works standalone with no edits.
   some free tiers), the number must pair again.
 - WhatsApp may rate-limit or reject pairing from datacenter IPs. If a
   code never arrives, that is WhatsApp/hosting behaviour, not a panel bug.
+- A number paired on one deployment lives in that deployment's
+  `sessions/` — the bot must run on the same deployment, or the session
+  files must be copied over.

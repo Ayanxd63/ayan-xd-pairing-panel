@@ -12,18 +12,30 @@
  *     opens, this panel ends its socket so the real bot can take over
  *     the session without two sockets fighting over the same creds.
  *
- * Endpoints:
- *   GET  /api/health          -> { ok: true, ... }
- *   GET  /api/servers         -> [{ id, name, url }] (url '' = same origin)
- *   POST /api/pair  {number}  -> { ok: true, code, number } (8-digit code)
- *   GET  /api/status/:number  -> { ok: true, number, status, pairedAt }
+ * Multi-deployment: this deployment can offer the OTHER deployments in
+ * its picker as generic "Server 2", "Server 3" (etc.) and PROXY pair /
+ * status / health calls to them server-side. The browser only ever talks
+ * to this origin and only ever sees generic labels — upstream URLs live
+ * ONLY in env vars here, never in any client-served file.
+ * With no upstreams configured the panel behaves exactly as before:
+ * a standalone two-entry picker served from this deployment.
+ *
+ * Endpoints (all same-origin from the browser's point of view):
+ *   GET  /api/health               -> { ok: true, ... } (add ?server=<id> to check an upstream)
+ *   GET  /api/servers              -> [{ id, name, local }] — generic labels only, NO urls
+ *   POST /api/pair  {number, server?} -> { ok: true, code, number } (8-digit code)
+ *   GET  /api/status/:number?server=<id> -> { ok: true, number, status, pairedAt }
  *
  * Env vars:
- *   PORT          — listen port (default 3000)
- *   SESSION_DIR   — where Baileys auth folders live (default ./sessions)
- *   SERVERS_JSON  — JSON array overriding the server picker, e.g.
- *                   [{"id":"server1","name":"Server 1","url":"https://..."}]
- *   LOG_LEVEL     — pino level (default info)
+ *   PORT              — listen port (default 3000)
+ *   SESSION_DIR       — where Baileys auth folders live (default ./sessions)
+ *   LOCAL_SERVER_ID   — this deployment's id in the picker (default server1)
+ *   LOCAL_SERVER_NAME — this deployment's label (default "Server 1")
+ *   UPSTREAMS_JSON    — JSON array of the OTHER deployments, e.g.
+ *                       [{"id":"server2","name":"Server 2","url":"https://..."}]
+ *                       URLs here are server-side only and are NEVER
+ *                       sent to the browser.
+ *   LOG_LEVEL         — pino level (default info)
  *   HTTPS_PROXY / HTTP_PROXY — honoured for WhatsApp connections, same as the bot.
  *
  * No tokens, passwords or .env files are used or read anywhere here.
@@ -31,6 +43,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
+const https = require('https');
 const express = require('express');
 const pino = require('pino');
 const {
@@ -40,7 +54,7 @@ const {
     DisconnectReason
 } = require('@whiskeysockets/baileys');
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const SESSION_DIR = process.env.SESSION_DIR || path.join(__dirname, 'sessions');
 const DATA_DIR = path.join(__dirname, 'data');
@@ -49,6 +63,11 @@ const PAIR_TIMEOUT_MS = 120000;   // 2 min for the code to arrive
 const PAIR_MAX_PER_HOUR = 3;      // same rate limit as the bot
 const SOCKET_MAX_LIFE_MS = 5 * 60 * 1000; // socket lives max 5 min after code issued
 const PAIRED_SOCKET_GRACE_MS = 3000;      // after 'open', wait 3s then end socket
+const PROXY_PAIR_TIMEOUT_MS = 150000;     // proxying a pair can take as long as a local one
+const PROXY_FAST_TIMEOUT_MS = 10000;      // status / health proxy calls
+
+const LOCAL_SERVER_ID = (process.env.LOCAL_SERVER_ID || 'server1').trim() || 'server1';
+const LOCAL_SERVER_NAME = (process.env.LOCAL_SERVER_NAME || 'Server 1').trim() || 'Server 1';
 
 const log = pino({ level: process.env.LOG_LEVEL || 'info' });
 
@@ -64,6 +83,116 @@ function getProxyAgent() {
         log.warn('https-proxy-agent unavailable, continuing without proxy: ' + e.message);
         return null;
     }
+}
+
+// ── Upstream deployments (server-side only — NEVER sent to the browser) ─
+function parseUpstreams() {
+    const list = [];
+    if (process.env.SERVERS_JSON) {
+        // Old var: it used to put backend URLs in the client-visible picker.
+        // Ignored now — upstream URLs live in UPSTREAMS_JSON only.
+        log.warn('SERVERS_JSON is deprecated and ignored — use UPSTREAMS_JSON (server-side only).');
+    }
+    if (!process.env.UPSTREAMS_JSON) return list;
+    let parsed;
+    try {
+        parsed = JSON.parse(process.env.UPSTREAMS_JSON);
+    } catch (e) {
+        log.warn('UPSTREAMS_JSON is not valid JSON, ignoring: ' + e.message);
+        return list;
+    }
+    if (!Array.isArray(parsed)) {
+        log.warn('UPSTREAMS_JSON must be a JSON array, ignoring.');
+        return list;
+    }
+    const seen = new Set([LOCAL_SERVER_ID]);
+    for (const u of parsed) {
+        if (!u || typeof u.id !== 'string' || !u.id.trim()) { log.warn('UPSTREAMS_JSON entry without an id, skipping.'); continue; }
+        const id = u.id.trim();
+        if (seen.has(id)) { log.warn('UPSTREAMS_JSON duplicate id "' + id + '", skipping.'); continue; }
+        if (typeof u.url !== 'string' || !/^https?:\/\//.test(u.url.trim())) { log.warn('UPSTREAMS_JSON entry "' + id + '" has no http(s) url, skipping.'); continue; }
+        seen.add(id);
+        list.push({
+            id,
+            name: (typeof u.name === 'string' && u.name.trim()) ? u.name.trim() : id,
+            url: u.url.trim().replace(/\/+$/, '')
+        });
+    }
+    return list;
+}
+
+const UPSTREAMS = parseUpstreams();
+if (UPSTREAMS.length) {
+    log.info({ local: LOCAL_SERVER_ID, upstreams: UPSTREAMS.map(u => u.id) }, 'multi-deployment mode');
+}
+
+// With no upstreams configured, keep the old two-entry picker: the
+// second generic entry is an alias of this deployment (the old behaviour
+// of an empty url, i.e. same origin).
+function defaultExtraServer() {
+    const id = LOCAL_SERVER_ID === 'server2' ? 'server1' : 'server2';
+    return { id, name: id === 'server1' ? 'Server 1' : 'Server 2', local: true };
+}
+
+// Generic, client-safe server list: ids + labels only, sorted so the
+// picker order is identical on every deployment. No URLs, ever.
+function getServers() {
+    const list = [{ id: LOCAL_SERVER_ID, name: LOCAL_SERVER_NAME, local: true }];
+    if (UPSTREAMS.length === 0) list.push(defaultExtraServer());
+    for (const u of UPSTREAMS) list.push({ id: u.id, name: u.name, local: false });
+    list.sort((a, b) => a.id.localeCompare(b.id));
+    return list;
+}
+
+// 'local' | upstream object | null (unknown id)
+function resolveServer(id) {
+    if (!id || id === LOCAL_SERVER_ID) return 'local';
+    const upstream = UPSTREAMS.find(u => u.id === id);
+    if (upstream) return upstream;
+    if (UPSTREAMS.length === 0 && id === defaultExtraServer().id) return 'local';
+    return null;
+}
+
+// ── Server-to-server proxy (JSON in, JSON out) ──────────────────────────
+// Used only for upstream backends; the browser never talks to them
+// directly. The proxied body never carries the `server` field, so the
+// upstream always handles the request locally (no proxy loops).
+function proxyJson(upstream, method, reqPath, body, timeoutMs) {
+    return new Promise((resolve, reject) => {
+        let u;
+        try {
+            u = new URL(upstream.url + reqPath);
+        } catch (e) {
+            return reject(e);
+        }
+        const lib = u.protocol === 'https:' ? https : http;
+        const payload = body ? JSON.stringify(body) : null;
+        const req = lib.request(u, {
+            method,
+            agent: getProxyAgent(),
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Content-Length': payload ? Buffer.byteLength(payload) : 0
+            }
+        }, (res) => {
+            let data = '';
+            res.on('data', (c) => { data += c; });
+            res.on('end', () => {
+                let json = null;
+                try { json = JSON.parse(data); } catch (_) { /* non-JSON upstream reply */ }
+                resolve({ status: res.statusCode, json });
+            });
+        });
+        req.setTimeout(timeoutMs, () => req.destroy(new Error('Upstream timed out')));
+        req.on('error', reject);
+        if (payload) req.write(payload);
+        req.end();
+    });
+}
+
+function upstreamDownError(target) {
+    return target.name + ' is down right now — try another server.';
 }
 
 // ── Pairing registry (disk-persisted, survives restarts) ────────────────
@@ -227,31 +356,12 @@ async function startPairing(phone) {
     return { code };
 }
 
-// ── Server picker ───────────────────────────────────────────────────────
-function defaultServers() {
-    return [
-        { id: 'server1', name: 'Server 1', url: '' },
-        { id: 'server2', name: 'Server 2', url: '' }
-    ];
-}
-
-function getServers() {
-    if (process.env.SERVERS_JSON) {
-        try {
-            const parsed = JSON.parse(process.env.SERVERS_JSON);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        } catch (e) {
-            log.warn('SERVERS_JSON is not valid JSON, using defaults: ' + e.message);
-        }
-    }
-    return defaultServers();
-}
-
 // ── Express app ─────────────────────────────────────────────────────────
 const app = express();
 app.use(express.json({ limit: '16kb' }));
 
-// CORS on /api so one panel deployment can call the other server's backend.
+// CORS on /api so an old frontend (or any same-origin page) can still
+// reach this backend directly.
 app.use('/api', (req, res, next) => {
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Headers', 'Content-Type');
@@ -262,11 +372,27 @@ app.use('/api', (req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+    const serverId = req.query.server;
+    if (serverId) {
+        const target = resolveServer(serverId);
+        if (!target) return res.status(400).json({ ok: false, error: 'Unknown server — pick another one.' });
+        if (target !== 'local') {
+            try {
+                const { status, json } = await proxyJson(target, 'GET', '/api/health', null, PROXY_FAST_TIMEOUT_MS);
+                if (!json) return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+                return res.status(status).json(json);
+            } catch (e) {
+                log.warn({ server: serverId, err: e && e.message }, 'health proxy failed');
+                return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+            }
+        }
+    }
     res.json({
         ok: true,
         service: 'ayan-xd-pairing-panel',
         version: VERSION,
+        server: LOCAL_SERVER_ID,
         uptimeSec: Math.floor(process.uptime()),
         activePairings: activePairings.size,
         pairedCount: Object.values(readRegistry()).filter(r => r.status === 'paired').length
@@ -277,9 +403,24 @@ app.get('/api/servers', (req, res) => {
     res.json({ ok: true, servers: getServers() });
 });
 
-app.get('/api/status/:number', (req, res) => {
+app.get('/api/status/:number', async (req, res) => {
     const phone = validNumber(req.params.number);
     if (!phone) return res.status(400).json({ ok: false, error: 'Sahi number daalo (country code ke saath).' });
+    const serverId = req.query.server;
+    if (serverId) {
+        const target = resolveServer(serverId);
+        if (!target) return res.status(400).json({ ok: false, error: 'Unknown server — pick another one.' });
+        if (target !== 'local') {
+            try {
+                const { status, json } = await proxyJson(target, 'GET', '/api/status/' + phone, null, PROXY_FAST_TIMEOUT_MS);
+                if (!json) return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+                return res.status(status).json(json);
+            } catch (e) {
+                log.warn({ phone, server: serverId, err: e && e.message }, 'status proxy failed');
+                return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+            }
+        }
+    }
     const reg = readRegistry()[phone] || {};
     const live = activePairings.get(phone);
     res.json({
@@ -298,6 +439,30 @@ app.post('/api/pair', async (req, res) => {
             error: 'Sahi number daalo — country code ke saath, sirf digits (7–15). Example: 923001234567'
         });
     }
+    const serverId = (req.body && req.body.server) || LOCAL_SERVER_ID;
+    const target = resolveServer(serverId);
+    if (!target) {
+        return res.status(400).json({ ok: false, error: 'Unknown server — pick another one.' });
+    }
+
+    // Rate limit applies BEFORE proxying too, so one number cannot
+    // burn attempts on every deployment at once.
+    if (rateLimited(phone)) {
+        return res.status(429).json({ ok: false, error: 'Is number ke liye 1 ghante mein 3 pairing attempts ho chuki hain. Baad mein try karo.' });
+    }
+
+    if (target !== 'local') {
+        log.info({ phone, server: serverId }, 'pairing proxied to upstream');
+        try {
+            const { status, json } = await proxyJson(target, 'POST', '/api/pair', { number: phone }, PROXY_PAIR_TIMEOUT_MS);
+            if (!json) return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+            return res.status(status).json(json);
+        } catch (e) {
+            log.warn({ phone, server: serverId, err: e && e.message }, 'pair proxy failed');
+            return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+        }
+    }
+
     if (activePairings.has(phone)) {
         return res.status(409).json({ ok: false, error: 'Is number ki pairing pehle se chal rahi hai — code ka wait karo.' });
     }
@@ -305,9 +470,6 @@ app.post('/api/pair', async (req, res) => {
     if (reg && reg.status === 'paired' && !fs.existsSync(path.join(SESSION_DIR, phone, 'creds.json'))) {
         // Registry says paired but auth files are gone — allow a fresh pairing.
         setRegistryStatus(phone, 'none');
-    }
-    if (rateLimited(phone)) {
-        return res.status(429).json({ ok: false, error: 'Is number ke liye 1 ghante mein 3 pairing attempts ho chuki hain. Baad mein try karo.' });
     }
 
     log.info({ phone }, 'pairing requested');
@@ -340,7 +502,7 @@ app.use((err, req, res, next) => {
 const server = app.listen(PORT, () => {
     fs.mkdirSync(SESSION_DIR, { recursive: true });
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    log.info({ port: PORT, sessionDir: SESSION_DIR }, 'AYAN XD pairing panel listening');
+    log.info({ port: PORT, sessionDir: SESSION_DIR, localServer: LOCAL_SERVER_ID, upstreams: UPSTREAMS.map(u => u.id) }, 'AYAN XD pairing panel listening');
 });
 
 function shutdown(signal) {
