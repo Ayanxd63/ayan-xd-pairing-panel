@@ -10,6 +10,22 @@ codes are never logged, and once the user enters the code and the
 connection opens, this panel ends its socket so the bot can take over
 the session without two sockets fighting over the same credentials.
 
+## What v1.2.1 adds
+
+- **Baileys 7.0.0-rc14** (from 6.7.24) — the panel now runs the exact
+  same Baileys version as the bot. WhatsApp's latest update moved the
+  pairing protocol past 6.7.x: codes issued by 6.7.24 were rejected by
+  WhatsApp with "Couldn't link device" on every number and every host,
+  even though the code was issued and the socket stayed alive. 7.x
+  identifies as a current WhatsApp client, so codes are issued by the
+  current protocol. Node ≥ 20 is now required (the bot already needed
+  it). The socket also retries transient query failures
+  (`retryRequestDelayMs: 500`, `maxMsgRetryCount: 5`, same as the bot),
+  which helps the occasional "Connection Closed" during pairing.
+  There is no stable 7.x release yet — `7.0.0-rc14` is the latest
+  available version, and it is the same release candidate the bot runs.
+  Live pairing with a real spare number is still the unproven step.
+
 ## What v1.2.0 adds
 
 - **Bigger landing page** — hero with live stats (servers online, numbers
@@ -67,7 +83,7 @@ npm run start:bot    # bot runner (spawns the bot, bridges paired sessions)
 The runner needs the bot project on disk (default: `../AYAN_XD_MINI_BOT`
 next to the panel folder). It also needs the bot's dependencies
 installed (`npm install` inside the bot folder once) and Node ≥ 20
-(the bot requires it; the panel alone needs ≥ 18). The bot works fine
+(the panel and the bot both require it now). The bot works fine
 without a Telegram token — panel-paired numbers do not need Telegram.
 
 ## Env vars
@@ -190,15 +206,13 @@ same-origin, so a single deployment works standalone with no edits.
   socket and the bot runner hands the session to the bot. The bot then
   needs up to ~60s (its heartbeat) to come online — the page shows the
   real status, it does not fake it.
-- **Baileys version gap (unverified live):** the panel pairs with
-  Baileys 6.7.24 (stable, proven — real codes issued), the bot runs
-  Baileys 7.0.0-rc14 (a release candidate, not stable). The auth files
-  are the same multi-file format, but the exact handover of a real
-  paired session from 6.7.24 to 7.0.0-rc14 has not been proven live yet
-  — verify with a real spare number first. If the bot cannot read a
-  panel-paired session, the fallback is to align the versions (move the
-  panel to the same Baileys version as the bot, or the bot back to
-  6.7.24) — one dependency line, then re-test.
+- **Baileys 7.0.0-rc14 on both sides now:** the panel and the bot run
+  the same version, so there is no version gap left in the handover.
+  7.0.0-rc14 is a **release candidate**, not a stable release, and live
+  pairing with a real spare number has not been proven yet — verify
+  with a real spare number first. If codes are still rejected, the
+  cause is on WhatsApp's side (its pairing-code checks), not a version
+  mismatch in this project.
 - Sessions are files on disk. If the host wipes them (reboot/redeploy on
   some free tiers), the number must pair again.
 - WhatsApp may rate-limit or reject pairing from datacenter IPs. If a

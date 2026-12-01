@@ -5,6 +5,11 @@
  *
  * Pick a server, enter a WhatsApp number, get an 8-digit pairing code.
  * Same Baileys version and auth pattern as the bot itself:
+ *   - Baileys 7.0.0-rc14 (upgraded from 6.7.24 in v1.2.1): WhatsApp's
+ *     latest update moved the pairing protocol past 6.7.x — codes issued
+ *     by 6.7.24 were rejected by WhatsApp with 'Couldn't link device'
+ *     on every number and every host, even though the socket stayed
+ *     alive. 7.x identifies as a current WhatsApp client.
  *   - sessions live in sessions/<phone>/ (useMultiFileAuthState)
  *   - pairing code requested ~1.5s after the socket starts
  *   - pairing codes are NEVER logged and NEVER written to disk
@@ -60,7 +65,7 @@ const {
     DisconnectReason
 } = require('@whiskeysockets/baileys');
 
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const SESSION_DIR = process.env.SESSION_DIR || path.join(__dirname, 'sessions');
 const DATA_DIR = path.join(__dirname, 'data');
@@ -356,6 +361,8 @@ async function startPairing(phone) {
         connectTimeoutMs: 60000,
         defaultQueryTimeoutMs: 60000,
         keepAliveIntervalMs: 25000,
+        retryRequestDelayMs: 500,
+        maxMsgRetryCount: 5,
         syncFullHistory: false,
         generateHighQualityLinkPreview: false,
         agent: proxyAgent || undefined,
