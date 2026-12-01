@@ -55,14 +55,14 @@
   .bg i:nth-child(12) { left: 94%; top: 82%; animation-delay: 2.8s; width: 5px; height: 5px; }
   @keyframes twinkle { 0%,100% { opacity: 0; transform: translateY(0) scale(.6); } 50% { opacity: .95; transform: translateY(-14px) scale(1); } }
 
-  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 30px 18px 48px; }
+  .wrap { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 30px 18px 48px; }
 
   /* ── Hero ── */
   header { text-align: center; margin-bottom: 20px; animation: dropIn .5s ease both; }
   @keyframes dropIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
   .logo {
     display: inline-block;
-    font-size: 34px; font-weight: 900; letter-spacing: 3px;
+    font-size: 44px; font-weight: 900; letter-spacing: 3px;
     background: linear-gradient(180deg, var(--gold-soft), var(--gold) 55%, var(--gold-2));
     -webkit-background-clip: text; background-clip: text; color: transparent;
     border: 2px solid var(--gold);
@@ -216,6 +216,56 @@
   }
   ol.steps b { color: var(--gold-soft); }
 
+  /* ── Live stats strip ── */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px auto 4px; max-width: 540px; }
+  .stat { background: rgba(17,28,68,.75); border: 1px solid var(--line); border-radius: 14px; padding: 11px 6px; text-align: center; }
+  .stat-n { display: block; font-size: 21px; font-weight: 900; color: var(--gold); }
+  .stat-l { display: block; font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin-top: 3px; font-weight: 700; }
+
+  /* ── Bot status ── */
+  .botstat { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 800; }
+  .botstat .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+  .botstat .dot.on { background: var(--green); box-shadow: 0 0 10px var(--green); animation: dotPulse 1.8s ease-in-out infinite; }
+  .botstat .dot.off { background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .botstat .dot.start { background: var(--gold); box-shadow: 0 0 10px var(--gold); animation: dotPulse 1.2s ease-in-out infinite; }
+  .botnums { display: grid; gap: 8px; margin-top: 12px; }
+  .botnum { display: flex; align-items: center; gap: 10px; background: var(--navy-3); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; font-size: 14px; }
+  .botnum .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .botnum .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .botnum .dot.mid { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .botnum .dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .botnum .ph { font-weight: 800; letter-spacing: .5px; }
+  .botnum .st { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--muted); }
+  .botnum .st.on { color: var(--green); }
+  .botnum .st.mid { color: var(--gold-soft); }
+
+  /* ── Live servers grid ── */
+  .srvgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .srv { background: var(--navy-3); border: 1px solid var(--line); border-radius: 13px; padding: 13px 14px; }
+  .srv .nm { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .srv .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .srv .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .srv .dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .srv .meta { color: var(--muted); font-size: 12.5px; margin-top: 7px; line-height: 1.7; }
+  .srv .meta b { color: var(--gold-soft); }
+
+  /* ── Features grid ── */
+  .featgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .feat { background: var(--navy-3); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; }
+  .feat b { display: block; color: var(--gold); font-size: 14.5px; }
+  .feat span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+
+  /* ── FAQ ── */
+  details { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 9px; background: var(--navy-3); }
+  details summary { cursor: pointer; font-weight: 800; font-size: 14.5px; color: var(--gold-soft); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details p { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin-top: 8px; }
+
+  @media (max-width: 480px) {
+    .logo { font-size: 34px; }
+    .code { font-size: 34px; letter-spacing: 5px; }
+  }
+
   .status { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); }
   .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex: none; }
   .status .dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
@@ -231,7 +281,12 @@
   <header>
     <div class="logo">AYAN <span>XD</span></div>
     <div class="tagline">Pair in seconds. Chat forever. ⚡</div>
-    <p>MINI BOT &bull; WhatsApp Pairing Panel</p>
+    <p>MINI BOT &bull; WhatsApp Pairing Panel — link your number, the bot connects itself. 🤖</p>
+    <div class="stats" id="statsStrip">
+      <div class="stat"><span class="stat-n" id="statServers">–</span><span class="stat-l">Servers online</span></div>
+      <div class="stat"><span class="stat-n" id="statPaired">–</span><span class="stat-l">Numbers paired</span></div>
+      <div class="stat"><span class="stat-n" id="statBot">–</span><span class="stat-l">Bot status</span></div>
+    </div>
   </header>
 
   <div class="steps-track" id="stepsTrack">
@@ -274,7 +329,14 @@
       <div class="warn">⚠️ <b>Code kuch hi minutes mein expire ho jata hai — fresh code banao aur foran enter karo.</b> WhatsApp Settings mein check karo ke account ka number wohi hai jis ke liye code banaya hai. Phir bhi fail ho to doosra spare number try karo.</div>
     </div>
     <div class="msg ok" id="pairStatus" style="text-align:center"></div>
-    <div class="success" id="successBox"><span class="confetti" id="confetti"></span>🎉 Paired! Bot connected — you can close this page.</div>
+    <div class="success" id="successBox"><span class="confetti" id="confetti"></span><span id="successText">🎉 Paired! Bot connected — you can close this page.</span></div>
+  </div>
+
+  <div class="card" id="botCard">
+    <h2>🤖 Bot Status</h2>
+    <div class="botstat"><span class="dot off" id="botDot"></span><span id="botStatText">Checking bot…</span></div>
+    <div class="botnums" id="botNums"></div>
+    <div class="hint">Number pair karne ke baad bot khud connect hota hai — code enter karte hi bot online aata hai. ⚡</div>
   </div>
 
   <div class="card">
@@ -292,8 +354,39 @@
     <div class="status"><span class="dot off" id="healthDot"></span><span id="healthText">Checking backend…</span></div>
   </div>
 
+  <div class="card">
+    <h2>🌐 Live Servers</h2>
+    <div class="srvgrid" id="srvGrid"></div>
+    <div class="hint">Har server apna panel chalata hai — koi bhi down ho to doosra pick karo, pairing wahi se hogi. 👆</div>
+  </div>
+
+  <div class="card">
+    <h2>✨ What the Bot Can Do</h2>
+    <div class="featgrid">
+      <div class="feat"><b>.menu</b><span>All commands</span></div>
+      <div class="feat"><b>.play song</b><span>Download songs</span></div>
+      <div class="feat"><b>.tagall</b><span>Tag everyone</span></div>
+      <div class="feat"><b>.poll</b><span>Group polls</span></div>
+      <div class="feat"><b>.vonce</b><span>View-once text</span></div>
+      <div class="feat"><b>.txtsticker</b><span>Text stickers</span></div>
+      <div class="feat"><b>.sendlater</b><span>Schedule messages</span></div>
+      <div class="feat"><b>.joke</b><span>Jokes &amp; quotes</span></div>
+    </div>
+    <div class="hint">Poori list ke liye bot ko <b>.menu</b> bhejo — 100+ commands hain. 🎮</div>
+  </div>
+
+  <div class="card">
+    <h2>❓ FAQ</h2>
+    <details><summary>Is it free?</summary><p>Yes — pairing is 100% free. No charges, no card, no limits on trying.</p></details>
+    <details><summary>Is my number safe?</summary><p>Your number is used only to pair this bot. The pairing code is shown only to you — never share it with anyone.</p></details>
+    <details><summary>Code expired — what now?</summary><p>Codes expire in a few minutes. Press GENERATE PAIR CODE again for a fresh code and enter it immediately in the WhatsApp of the same number.</p></details>
+    <details><summary>Bot is not replying after pairing?</summary><p>Wait up to a minute — the bot connects right after pairing. Check the Bot Status card above. If it stays offline, generate a fresh code and pair again, or try another server.</p></details>
+    <details><summary>How many numbers can I pair?</summary><p>As many as you like — each number gets its own bot session. One number, one bot.</p></details>
+    <details><summary>How do I unpair?</summary><p>On WhatsApp go to Linked devices and remove the bot. The session is deleted and the number can pair again fresh.</p></details>
+  </div>
+
   <footer>
-    <b>AYAN XD MINI BOT</b> &bull; Pairing Panel v1.1<br>
+    <b>AYAN XD MINI BOT</b> &bull; Pairing Panel v1.2<br>
     <span class="fun">Fast. Free. Fun. ⚡</span><br>
     Your number is used only to pair this bot. Never share your code with anyone.
   </footer>
@@ -323,6 +416,16 @@
   var confettiEl = document.getElementById('confetti');
   var healthDot = document.getElementById('healthDot');
   var healthText = document.getElementById('healthText');
+  var botDot = document.getElementById('botDot');
+  var botStatText = document.getElementById('botStatText');
+  var botNumsEl = document.getElementById('botNums');
+  var srvGridEl = document.getElementById('srvGrid');
+  var statServersEl = document.getElementById('statServers');
+  var statPairedEl = document.getElementById('statPaired');
+  var statBotEl = document.getElementById('statBot');
+  var successText = document.getElementById('successText');
+  var botTimer = null;
+  var botWatchTries = 0;
 
   function setStep(n) {
     var steps = document.querySelectorAll('#stepsTrack .step');
@@ -394,9 +497,91 @@
       health[s.id] = 'checking';
       fetch('/api/health?server=' + encodeURIComponent(s.id))
         .then(function (r) { return r.json(); })
-        .then(function (j) { health[s.id] = (j && j.ok) ? 'on' : 'off'; renderServers(); })
-        .catch(function () { health[s.id] = 'off'; renderServers(); });
+        .then(function (j) { health[s.id] = (j && j.ok) ? 'on' : 'off'; renderServers(); updateStatsStrip(); })
+        .catch(function () { health[s.id] = 'off'; renderServers(); updateStatsStrip(); });
     });
+  }
+  function updateStatsStrip() {
+    var on = servers.filter(function (s) { return health[s.id] === 'on'; }).length;
+    statServersEl.textContent = on + '/' + servers.length;
+  }
+  function botLabel(s) {
+    if (s === 'online') return '🟢 Bot ONLINE';
+    if (s === 'starting') return '🟡 Bot starting…';
+    return '🔴 Bot offline';
+  }
+  function refreshBotStatus() {
+    fetch('/api/bot-status?server=' + encodeURIComponent(selected.id))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error('bad bot-status');
+        botDot.className = 'dot ' + (j.bot === 'online' ? 'on' : (j.bot === 'starting' ? 'start' : 'off'));
+        botStatText.textContent = botLabel(j.bot) + (j.bot === 'online' ? ' — your numbers are live ✅' : (j.bot === 'starting' ? ' — starting up, hold on…' : ' — the bot runner is not up on this server yet.'));
+        statBotEl.textContent = j.bot === 'online' ? 'ONLINE' : (j.bot === 'starting' ? 'STARTING' : 'OFFLINE');
+        statPairedEl.textContent = (j.pairedCount != null ? j.pairedCount : '–');
+        var phones = Object.keys(j.sessions || {});
+        if (!phones.length) {
+          botNumsEl.innerHTML = '<div class="hint">No numbers connected yet — pair your number above and the bot will appear here. 🤖</div>';
+        } else {
+          botNumsEl.innerHTML = '';
+          phones.forEach(function (ph) {
+            var st = j.sessions[ph].status;
+            var row = document.createElement('div');
+            row.className = 'botnum';
+            var dotCls = st === 'online' ? 'on' : (st === 'connecting' ? 'mid' : 'off');
+            var stCls = st === 'online' ? 'on' : (st === 'connecting' ? 'mid' : '');
+            var stTxt = st === 'online' ? 'CONNECTED ✅' : (st === 'connecting' ? 'CONNECTING…' : 'OFFLINE');
+            row.innerHTML = '<span class="dot ' + dotCls + '"></span><span class="ph">+' + ph + '</span><span class="st ' + stCls + '">' + stTxt + '</span>';
+            botNumsEl.appendChild(row);
+          });
+        }
+        // The big moment: the number we just paired is now live on the bot.
+        if (currentNumber && j.sessions && j.sessions[currentNumber] && j.sessions[currentNumber].status === 'online') {
+          successText.textContent = '🤖 Bot connected! Try .menu in any chat. 🎉';
+          burstConfetti();
+          if (botTimer) { clearInterval(botTimer); botTimer = null; }
+        }
+      })
+      .catch(function () {
+        botDot.className = 'dot off';
+        botStatText.textContent = 'Bot status unknown — backend unreachable.';
+      });
+  }
+  function startBotWatch() {
+    if (botTimer) clearInterval(botTimer);
+    botWatchTries = 0;
+    botTimer = setInterval(function () {
+      botWatchTries++;
+      refreshBotStatus();
+      if (botWatchTries >= 36) { clearInterval(botTimer); botTimer = null; }
+    }, 5000);
+  }
+  function refreshServerGrid() {
+    if (!srvGridEl) return;
+    servers.forEach(function (s) {
+      fetch('/api/health?server=' + encodeURIComponent(s.id))
+        .then(function (r) { return r.json(); })
+        .then(function (j) { renderSrvCard(s, j && j.ok ? j : null); })
+        .catch(function () { renderSrvCard(s, null); });
+    });
+  }
+  function renderSrvCard(s, h) {
+    var id = 'srv-' + s.id;
+    var el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'srv';
+      el.id = id;
+      srvGridEl.appendChild(el);
+    }
+    if (!h) {
+      el.innerHTML = '<div class="nm"><span class="dot off"></span>' + s.name + '</div><div class="meta">Offline right now — try another server.</div>';
+      return;
+    }
+    var up = h.uptimeSec != null ? Math.floor(h.uptimeSec / 60) + ' min up' : '';
+    el.innerHTML = '<div class="nm"><span class="dot on"></span>' + s.name + '</div>' +
+      '<div class="meta">v<b>' + (h.version || '?') + '</b> &nbsp;•&nbsp; ' + up +
+      ' &nbsp;•&nbsp; <b>' + (h.pairedCount || 0) + '</b> paired</div>';
   }
   function burstConfetti() {
     var colors = ['#f5c518', '#ffe98a', '#2fd47c', '#ffffff', '#d4af37'];
@@ -416,11 +601,13 @@
       .then(function (j) {
         if (!j || !j.ok) return;
         if (j.status === 'paired') {
-          pairStatusEl.textContent = '';
+          pairStatusEl.innerHTML = 'Paired! <span class="waiting">Bot is connecting</span>';
+          successText.textContent = '🎉 Paired! Waiting for the bot to connect…';
           successBox.classList.add('show');
           burstConfetti();
           setStep(3);
           if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+          startBotWatch();
         } else if (j.status === 'expired' || j.status === 'failed') {
           pairStatusEl.textContent = 'Code expired — press GENERATE PAIR CODE again for a fresh code.';
           if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
@@ -544,6 +731,10 @@
   });
 
   renderServers();
+  refreshBotStatus();
+  refreshServerGrid();
+  setInterval(refreshBotStatus, 10000);
+  setInterval(refreshServerGrid, 30000);
   // The backend's own server list wins (generic labels only).
   fetch('/api/servers')
     .then(function (r) { return r.json(); })
@@ -555,7 +746,7 @@
       }
     })
     .catch(function () { /* config.js list stands */ })
-    .finally(function () { checkAllHealth(); checkHealth(); });
+    .finally(function () { checkAllHealth(); checkHealth(); refreshServerGrid(); refreshBotStatus(); });
 })();
 </script>
 </body>
