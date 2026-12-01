@@ -25,6 +25,12 @@
  *   GET  /api/servers              -> [{ id, name, local }] — generic labels only, NO urls
  *   POST /api/pair  {number, server?} -> { ok: true, code, number } (8-digit code)
  *   GET  /api/status/:number?server=<id> -> { ok: true, number, status, pairedAt }
+ *   GET  /api/bot-status?server=<id> -> { ok, bot, runnerUp, sessions, pairedCount }
+ *     Whether the bot runner + bot are up on this deployment, and which
+ *     numbers the bot has live/connected. Reads data/bot-status.json
+ *     (written by the bot) and data/bot-runner.json (written by the
+ *     bot runner) — see bot-runner.js. Without the runner, bot is
+ *     'offline' and the panel only pairs numbers.
  *
  * Env vars:
  *   PORT              — listen port (default 3000)
@@ -54,13 +60,13 @@ const {
     DisconnectReason
 } = require('@whiskeysockets/baileys');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const SESSION_DIR = process.env.SESSION_DIR || path.join(__dirname, 'sessions');
 const DATA_DIR = path.join(__dirname, 'data');
 const REGISTRY_PATH = path.join(DATA_DIR, 'pairings.json');
 const PAIR_TIMEOUT_MS = 120000;   // 2 min for the code to arrive
-const PAIR_MAX_PER_HOUR = 3;      // same rate limit as the bot
+const PAIR_MAX_PER_HOUR = 10;     // 10 codes per hour per number — new users often need several tries
 const SOCKET_MAX_LIFE_MS = 5 * 60 * 1000; // socket lives max 5 min after code issued
 const PAIRED_SOCKET_GRACE_MS = 3000;      // after 'open', wait 3s then end socket
 const PROXY_PAIR_TIMEOUT_MS = 150000;     // proxying a pair can take as long as a local one
@@ -221,6 +227,66 @@ function setRegistryStatus(phone, status) {
     writeRegistry(reg);
 }
 
+// ── Bot status (written by the bot + the bot runner) ────────────────────
+// data/bot-status.json  — written by the bot process (live socket state)
+// data/bot-runner.json  — written by bot-runner.js (supervision state)
+// data/sessions.json    — the bot's own registry (numbers it should run)
+// All three are best-effort files: missing/stale just means "offline".
+const BOT_STATUS_PATH = path.join(DATA_DIR, 'bot-status.json');
+const BOT_RUNNER_PATH = path.join(DATA_DIR, 'bot-runner.json');
+const BOT_REGISTRY_PATH = path.join(DATA_DIR, 'sessions.json');
+const BOT_STATUS_MAX_AGE_MS = 120000; // 2 min — the bot writes every 60s
+
+function readJsonFile(file) {
+    try {
+        const raw = fs.readFileSync(file, 'utf8');
+        if (!raw.trim()) return null;
+        return JSON.parse(raw);
+    } catch (_) {
+        return null;
+    }
+}
+
+function freshEnough(doc, maxAgeMs) {
+    if (!doc || !doc.updatedAt) return false;
+    const t = Date.parse(doc.updatedAt);
+    return !Number.isNaN(t) && (Date.now() - t) <= maxAgeMs;
+}
+
+// Merge the three sources into one honest answer:
+//   bot: 'online' | 'starting' | 'offline'
+//   sessions: phone -> 'online' | 'connecting' | 'offline'
+function botStatusLocal() {
+    const botDoc = readJsonFile(BOT_STATUS_PATH);
+    const runnerDoc = readJsonFile(BOT_RUNNER_PATH);
+    const botReg = readJsonFile(BOT_REGISTRY_PATH) || {};
+    const botFresh = freshEnough(botDoc, BOT_STATUS_MAX_AGE_MS);
+    const runnerFresh = freshEnough(runnerDoc, BOT_STATUS_MAX_AGE_MS);
+
+    const bot = botFresh ? 'online' : (runnerFresh ? 'starting' : 'offline');
+    const sessions = {};
+    const phones = new Set([
+        ...Object.keys(botReg).filter(p => botReg[p] && botReg[p].status === 'connected'),
+        ...Object.keys((botDoc && botDoc.sessions) || {})
+    ]);
+    for (const phone of phones) {
+        const live = botDoc && botDoc.sessions && botDoc.sessions[phone];
+        if (botFresh && live && live.connected) sessions[phone] = { status: 'online' };
+        else if (botFresh && live && live.live) sessions[phone] = { status: 'connecting' };
+        else if (runnerFresh) sessions[phone] = { status: 'connecting' };
+        else sessions[phone] = { status: 'offline' };
+    }
+    return {
+        ok: true,
+        bot,
+        runnerUp: runnerFresh && !!(runnerDoc && runnerDoc.up),
+        botPid: (botDoc && botDoc.pid) || (runnerDoc && runnerDoc.botPid) || null,
+        sessions,
+        pairedCount: Object.values(readRegistry()).filter(r => r.status === 'paired').length,
+        updatedAt: new Date().toISOString()
+    };
+}
+
 // ── Number validation ────────────────────────────────────────────────────
 // Digits only, 7–15 digits, must not start with 0 (country code required).
 function validNumber(raw) {
@@ -235,14 +301,22 @@ const pairAttempts = new Map(); // phone -> { count, windowStart }
 
 function rateLimited(phone) {
     const now = Date.now();
+    const rec = pairAttempts.get(phone);
+    if (!rec || now - rec.windowStart > 3600 * 1000) return false;
+    return rec.count >= PAIR_MAX_PER_HOUR;
+}
+
+// Count ONLY a code that was actually issued. A failed attempt
+// (no code, connection closed, already pairing) costs the user nothing,
+// so legitimate retries are never blocked by the limiter.
+function recordAttempt(phone) {
+    const now = Date.now();
     let rec = pairAttempts.get(phone);
     if (!rec || now - rec.windowStart > 3600 * 1000) {
         rec = { count: 0, windowStart: now };
     }
-    if (rec.count >= PAIR_MAX_PER_HOUR) return true;
     rec.count += 1;
     pairAttempts.set(phone, rec);
-    return false;
 }
 
 // ── Live pairing sockets ────────────────────────────────────────────────
@@ -403,6 +477,25 @@ app.get('/api/servers', (req, res) => {
     res.json({ ok: true, servers: getServers() });
 });
 
+app.get('/api/bot-status', async (req, res) => {
+    const serverId = req.query.server;
+    if (serverId) {
+        const target = resolveServer(serverId);
+        if (!target) return res.status(400).json({ ok: false, error: 'Unknown server — pick another one.' });
+        if (target !== 'local') {
+            try {
+                const { status, json } = await proxyJson(target, 'GET', '/api/bot-status', null, PROXY_FAST_TIMEOUT_MS);
+                if (!json) return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+                return res.status(status).json(json);
+            } catch (e) {
+                log.warn({ server: serverId, err: e && e.message }, 'bot-status proxy failed');
+                return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+            }
+        }
+    }
+    res.json(botStatusLocal());
+});
+
 app.get('/api/status/:number', async (req, res) => {
     const phone = validNumber(req.params.number);
     if (!phone) return res.status(400).json({ ok: false, error: 'Sahi number daalo (country code ke saath).' });
@@ -448,7 +541,7 @@ app.post('/api/pair', async (req, res) => {
     // Rate limit applies BEFORE proxying too, so one number cannot
     // burn attempts on every deployment at once.
     if (rateLimited(phone)) {
-        return res.status(429).json({ ok: false, error: 'Is number ke liye 1 ghante mein 3 pairing attempts ho chuki hain. Baad mein try karo.' });
+        return res.status(429).json({ ok: false, error: 'Is number ke liye 1 ghante mein 10 pairing codes issue ho chuke hain. Baad mein try karo.' });
     }
 
     if (target !== 'local') {
@@ -456,6 +549,7 @@ app.post('/api/pair', async (req, res) => {
         try {
             const { status, json } = await proxyJson(target, 'POST', '/api/pair', { number: phone }, PROXY_PAIR_TIMEOUT_MS);
             if (!json) return res.status(502).json({ ok: false, error: upstreamDownError(target) });
+            if (json.ok && json.code) recordAttempt(phone);
             return res.status(status).json(json);
         } catch (e) {
             log.warn({ phone, server: serverId, err: e && e.message }, 'pair proxy failed');
@@ -478,6 +572,7 @@ app.post('/api/pair', async (req, res) => {
         if (result.alreadyPaired) {
             return res.json({ ok: false, alreadyPaired: true, error: `+${phone} pehle se paired hai.` });
         }
+        recordAttempt(phone); // only a code that was actually issued counts
         // Code goes ONLY to the requester in this response. Never logged.
         return res.json({ ok: true, number: phone, code: result.code });
     } catch (e) {
