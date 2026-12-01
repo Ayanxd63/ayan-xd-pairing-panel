@@ -7,12 +7,14 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --navy: #0a1128;
-    --navy-2: #101c42;
-    --navy-3: #16245c;
+    --navy: #070d24;
+    --navy-2: #0a1128;
+    --navy-3: #101c42;
+    --navy-4: #16245c;
     --gold: #f5c518;
     --gold-2: #d4af37;
     --gold-soft: #ffe98a;
+    --gold-deep: #b8860b;
     --text: #eef1ff;
     --muted: #9aa5cf;
     --card: #111c44;
@@ -25,105 +27,238 @@
     background: var(--navy);
     color: var(--text);
     min-height: 100vh;
-    background-image:
-      radial-gradient(700px 320px at 50% -80px, rgba(245,197,24,.16), transparent 70%),
-      radial-gradient(500px 300px at 100% 110%, rgba(38,53,110,.55), transparent 70%);
+    overflow-x: hidden;
   }
-  .wrap { max-width: 560px; margin: 0 auto; padding: 28px 18px 48px; }
-  header { text-align: center; margin-bottom: 22px; }
+  /* ── Fun animated background: drifting gold sparkles + soft orbs ── */
+  .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+    background:
+      radial-gradient(700px 340px at 50% -80px, rgba(245,197,24,.18), transparent 70%),
+      radial-gradient(560px 340px at 8% 108%, rgba(38,53,110,.6), transparent 70%),
+      radial-gradient(520px 320px at 96% 60%, rgba(212,175,55,.10), transparent 70%),
+      linear-gradient(180deg, #070d24 0%, #0a1128 55%, #0b1230 100%);
+  }
+  .bg .orb { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .5; animation: drift 14s ease-in-out infinite alternate; }
+  .bg .orb.o1 { width: 260px; height: 260px; background: #f5c518; top: -70px; right: -60px; opacity: .16; }
+  .bg .orb.o2 { width: 220px; height: 220px; background: #2b3f8f; bottom: -40px; left: -70px; opacity: .5; animation-delay: -7s; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(24px, 18px) scale(1.08); } }
+  .bg i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--gold-soft);
+    box-shadow: 0 0 8px var(--gold); opacity: 0; animation: twinkle 4s ease-in-out infinite; }
+  .bg i:nth-child(3)  { left: 12%; top: 22%; animation-delay: 0s; }
+  .bg i:nth-child(4)  { left: 24%; top: 64%; animation-delay: .7s; width: 3px; height: 3px; }
+  .bg i:nth-child(5)  { left: 38%; top: 12%; animation-delay: 1.4s; }
+  .bg i:nth-child(6)  { left: 52%; top: 78%; animation-delay: .3s; width: 5px; height: 5px; }
+  .bg i:nth-child(7)  { left: 66%; top: 30%; animation-delay: 2s; width: 3px; height: 3px; }
+  .bg i:nth-child(8)  { left: 78%; top: 55%; animation-delay: 1s; }
+  .bg i:nth-child(9)  { left: 88%; top: 16%; animation-delay: 1.8s; width: 3px; height: 3px; }
+  .bg i:nth-child(10) { left: 6%;  top: 84%; animation-delay: 2.4s; }
+  .bg i:nth-child(11) { left: 45%; top: 44%; animation-delay: .9s; width: 3px; height: 3px; }
+  .bg i:nth-child(12) { left: 94%; top: 82%; animation-delay: 2.8s; width: 5px; height: 5px; }
+  @keyframes twinkle { 0%,100% { opacity: 0; transform: translateY(0) scale(.6); } 50% { opacity: .95; transform: translateY(-14px) scale(1); } }
+
+  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 30px 18px 48px; }
+
+  /* ── Hero ── */
+  header { text-align: center; margin-bottom: 20px; animation: dropIn .5s ease both; }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
   .logo {
     display: inline-block;
-    font-size: 30px; font-weight: 900; letter-spacing: 2px;
-    color: var(--gold);
+    font-size: 34px; font-weight: 900; letter-spacing: 3px;
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold) 55%, var(--gold-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
     border: 2px solid var(--gold);
-    border-radius: 14px;
-    padding: 8px 18px;
-    box-shadow: 0 0 28px rgba(245,197,24,.25);
+    border-radius: 16px;
+    padding: 10px 22px;
+    box-shadow: 0 0 32px rgba(245,197,24,.35), inset 0 0 18px rgba(245,197,24,.12);
+    animation: glowPulse 2.6s ease-in-out infinite;
   }
-  .logo span { color: var(--text); }
-  header p { color: var(--muted); margin-top: 10px; font-size: 14px; }
+  .logo span { color: var(--text); -webkit-text-fill-color: var(--text); }
+  @keyframes glowPulse { 0%,100% { box-shadow: 0 0 26px rgba(245,197,24,.28), inset 0 0 18px rgba(245,197,24,.10); } 50% { box-shadow: 0 0 44px rgba(245,197,24,.5), inset 0 0 22px rgba(245,197,24,.18); } }
+  header .tagline { margin-top: 12px; font-size: 15px; color: var(--gold-soft); font-weight: 700; letter-spacing: .4px; }
+  header p { color: var(--muted); margin-top: 5px; font-size: 13.5px; }
+
+  /* ── Step tracker ── */
+  .steps-track { display: flex; align-items: center; justify-content: center; gap: 0; margin: 0 auto 20px; max-width: 420px; }
+  .step { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; width: 76px; }
+  .step .bubble {
+    width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 15px; color: var(--muted);
+    background: var(--navy-3); border: 2px solid var(--line);
+    transition: all .25s;
+  }
+  .step .lbl { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .step .bar { flex: 1; height: 2px; background: var(--line); margin: 0 2px 22px; }
+  .step.active .bubble { color: var(--navy); background: var(--gold); border-color: var(--gold); box-shadow: 0 0 16px rgba(245,197,24,.55); animation: bubblePulse 1.4s ease-in-out infinite; }
+  .step.active .lbl { color: var(--gold-soft); }
+  .step.done .bubble { color: var(--navy); background: var(--green); border-color: var(--green); }
+  .step.done .lbl { color: var(--green); }
+  @keyframes bubblePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+  /* ── Cards ── */
   .card {
-    background: var(--card);
+    background: linear-gradient(180deg, rgba(22,36,92,.55), var(--card));
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: 20px;
     padding: 20px;
     margin-bottom: 16px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    box-shadow: 0 12px 32px rgba(0,0,0,.4);
+    animation: cardIn .45s ease both;
   }
-  h2 { font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--gold-soft); margin-bottom: 12px; }
+  .card:nth-child(2) { animation-delay: .05s; }
+  .card:nth-child(3) { animation-delay: .1s; }
+  .card:nth-child(4) { animation-delay: .15s; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  h2 { font-size: 14px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold-soft); margin-bottom: 13px; display: flex; align-items: center; gap: 8px; }
+  h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--gold); color: var(--navy); font-size: 12px; font-weight: 900; flex: none; }
+
+  /* ── Server picker ── */
   .servers { display: grid; gap: 10px; }
   .server {
     display: flex; align-items: center; gap: 12px;
-    border: 1px solid var(--line); border-radius: 12px;
-    padding: 12px 14px; cursor: pointer; background: var(--navy-2);
-    transition: border-color .15s, box-shadow .15s;
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 13px 14px; cursor: pointer; background: var(--navy-3);
+    transition: transform .15s, border-color .15s, box-shadow .15s;
   }
-  .server:hover { border-color: var(--gold-2); }
-  .server.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(245,197,24,.22); }
-  .server .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex: none; }
-  .server .dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
-  .server .name { font-weight: 700; font-size: 15px; }
+  .server:hover { border-color: var(--gold-2); transform: translateY(-1px); }
+  .server.sel { border-color: var(--gold); background: linear-gradient(180deg, #182a66, var(--navy-3));
+    box-shadow: 0 0 0 1px var(--gold), 0 0 20px rgba(245,197,24,.25); }
+  .server .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+  .server .dot.on { background: var(--green); box-shadow: 0 0 10px var(--green); animation: dotPulse 1.8s ease-in-out infinite; }
+  .server .dot.off { background: var(--red); box-shadow: 0 0 10px var(--red); }
+  @keyframes dotPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+  .server .name { font-weight: 800; font-size: 15.5px; }
   .server .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-  .server .tag { margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--navy); background: var(--gold); border-radius: 20px; padding: 4px 9px; }
-  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .server .tag { margin-left: auto; font-size: 10.5px; font-weight: 800; letter-spacing: 1px; color: var(--navy); background: var(--gold); border-radius: 20px; padding: 4px 10px; flex: none; }
+  .server .tag.live { background: var(--green); }
+  .server .tag.down { background: var(--red); color: #fff; }
+
+  /* ── Number input ── */
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 7px; }
   .numrow { display: flex; gap: 8px; }
   input[type="tel"] {
-    flex: 1; font-size: 18px; padding: 13px 14px; border-radius: 12px;
+    flex: 1; font-size: 19px; padding: 14px; border-radius: 13px;
     border: 1px solid var(--line); background: var(--navy-2); color: var(--text);
     outline: none; letter-spacing: 1px; min-width: 0;
   }
-  input[type="tel"]:focus { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-  .hint { color: var(--muted); font-size: 12.5px; margin-top: 7px; }
+  input[type="tel"]:focus { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(245,197,24,.2); }
+  .chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .chip {
+    font-size: 12.5px; font-weight: 700; color: var(--gold-soft);
+    background: rgba(245,197,24,.1); border: 1px solid rgba(245,197,24,.4);
+    border-radius: 20px; padding: 6px 12px; cursor: pointer;
+  }
+  .chip:hover { background: rgba(245,197,24,.22); }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 9px; }
   .btn {
-    width: 100%; margin-top: 14px; padding: 15px; font-size: 17px; font-weight: 800;
-    letter-spacing: .5px; color: var(--navy); background: linear-gradient(180deg, var(--gold-soft), var(--gold));
-    border: none; border-radius: 12px; cursor: pointer;
-    box-shadow: 0 6px 20px rgba(245,197,24,.35);
+    width: 100%; margin-top: 15px; padding: 16px; font-size: 17px; font-weight: 900;
+    letter-spacing: .5px; color: var(--navy);
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold) 60%, var(--gold-2));
+    border: none; border-radius: 13px; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(245,197,24,.35);
+    transition: transform .12s, box-shadow .12s;
   }
-  .btn:disabled { opacity: .55; cursor: wait; box-shadow: none; }
-  .codebox { text-align: center; padding: 8px 0 2px; }
-  .code {
-    font-size: 40px; font-weight: 900; letter-spacing: 6px; color: var(--gold);
-    font-family: "Consolas", "Courier New", monospace;
-    text-shadow: 0 0 22px rgba(245,197,24,.35);
-  }
-  .code.small { font-size: 15px; letter-spacing: 1px; color: var(--muted); text-shadow: none; font-family: inherit; font-weight: 600; }
-  .copybtn {
-    margin-top: 10px; padding: 10px 18px; font-size: 14px; font-weight: 700;
-    color: var(--gold); background: transparent; border: 1px solid var(--gold);
-    border-radius: 10px; cursor: pointer;
-  }
-  .msg { margin-top: 12px; font-size: 14px; line-height: 1.5; min-height: 20px; }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(245,197,24,.45); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .6; cursor: wait; box-shadow: none; animation: btnShimmer 1.2s linear infinite; }
+  @keyframes btnShimmer { 0% { filter: brightness(1); } 50% { filter: brightness(1.18); } 100% { filter: brightness(1); } }
+  .msg { margin-top: 12px; font-size: 14px; line-height: 1.55; min-height: 21px; }
   .msg.err { color: var(--red); }
   .msg.ok { color: var(--green); }
   .msg.info { color: var(--muted); }
-  ol.steps { padding-left: 20px; line-height: 1.9; font-size: 14.5px; }
+
+  /* ── Code card ── */
+  .codebox { text-align: center; padding: 10px 0 2px; position: relative; }
+  .code {
+    font-size: 42px; font-weight: 900; letter-spacing: 7px; color: var(--gold);
+    font-family: "Consolas", "Courier New", monospace;
+    text-shadow: 0 0 24px rgba(245,197,24,.4);
+    animation: codePop .45s cubic-bezier(.2, 1.6, .4, 1) both;
+    user-select: all; -webkit-user-select: all; cursor: pointer;
+    padding: 4px 6px; border-radius: 10px;
+    -webkit-tap-highlight-color: rgba(245,197,24,.25);
+  }
+  .code:active { background: rgba(245,197,24,.12); }
+  .tip { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .warn {
+    margin-top: 14px; padding: 12px 13px; border-radius: 12px; text-align: left;
+    background: rgba(245,197,24,.09); border: 1px solid rgba(245,197,24,.45);
+    color: var(--gold-soft); font-size: 13.5px; line-height: 1.6;
+  }
+  .warn b { color: var(--gold); }
+  @keyframes codePop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+  .copybtn {
+    margin-top: 12px; padding: 11px 20px; font-size: 14px; font-weight: 800;
+    color: var(--gold); background: rgba(245,197,24,.08); border: 1px solid var(--gold);
+    border-radius: 11px; cursor: pointer; transition: background .15s;
+  }
+  .copybtn:hover { background: rgba(245,197,24,.2); }
+  .waiting { display: inline-block; }
+  .waiting::after { content: "…"; animation: dots 1.4s steps(4) infinite; }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  .success {
+    display: none; margin-top: 14px; padding: 14px; border-radius: 13px;
+    background: rgba(47,212,124,.12); border: 1px solid rgba(47,212,124,.5);
+    color: var(--green); font-weight: 800; font-size: 15px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .success.show { display: block; animation: codePop .4s ease both; }
+  .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .confetti i { position: absolute; top: -8px; width: 7px; height: 7px; border-radius: 2px; animation: fall 1.6s ease-in forwards; }
+  @keyframes fall { to { transform: translateY(90px) rotate(540deg); opacity: 0; } }
+
+  /* ── How to link ── */
+  ol.steps { list-style: none; }
+  ol.steps li { display: flex; gap: 12px; align-items: flex-start; padding: 7px 0; font-size: 14.5px; line-height: 1.5; }
+  ol.steps .sn {
+    flex: none; width: 26px; height: 26px; border-radius: 50%; margin-top: 1px;
+    background: rgba(245,197,24,.14); border: 1px solid var(--gold-2); color: var(--gold);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900;
+  }
   ol.steps b { color: var(--gold-soft); }
-  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  .status { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex: none; }
   .status .dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
-  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.7; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.8; }
   footer b { color: var(--gold-2); }
+  footer .fun { color: var(--gold-soft); font-weight: 700; }
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
 <div class="wrap">
   <header>
     <div class="logo">AYAN <span>XD</span></div>
+    <div class="tagline">Pair in seconds. Chat forever. ⚡</div>
     <p>MINI BOT &bull; WhatsApp Pairing Panel</p>
   </header>
 
+  <div class="steps-track" id="stepsTrack">
+    <div class="step active" data-step="1"><span class="bubble">1</span><span class="lbl">Server</span></div>
+    <div class="bar"></div>
+    <div class="step" data-step="2"><span class="bubble">2</span><span class="lbl">Number</span></div>
+    <div class="bar"></div>
+    <div class="step" data-step="3"><span class="bubble">3</span><span class="lbl">Code</span></div>
+  </div>
+
   <div class="card">
-    <h2>1 &mdash; Choose Server</h2>
+    <h2><span class="n">1</span> Choose Server</h2>
     <div class="servers" id="servers"></div>
   </div>
 
   <div class="card">
-    <h2>2 &mdash; Your WhatsApp Number</h2>
-    <label for="number">Number with country code (no + , no spaces)</label>
+    <h2><span class="n">2</span> Your WhatsApp Number</h2>
+    <label for="number">Number with country code (no +, no spaces)</label>
     <div class="numrow">
       <input id="number" type="tel" inputmode="numeric" autocomplete="tel"
              placeholder="923001234567" maxlength="15">
+    </div>
+    <div class="chips">
+      <span class="chip" data-code="92">🇵🇰 Pakistan +92</span>
+      <span class="chip" data-code="91">🇮🇳 India +91</span>
+      <span class="chip" data-code="1">🇺🇸 USA +1</span>
+      <span class="chip" data-code="44">🇬🇧 UK +44</span>
     </div>
     <div class="hint">Example: Pakistan <b>923001234567</b> &nbsp;•&nbsp; India <b>919876543210</b></div>
     <button class="btn" id="genBtn">⚡ GENERATE PAIR CODE</button>
@@ -131,22 +266,25 @@
   </div>
 
   <div class="card" id="codeCard" style="display:none">
-    <h2>3 &mdash; Your Pair Code</h2>
+    <h2><span class="n">3</span> Your Pair Code</h2>
     <div class="codebox">
-      <div class="code" id="code">--------</div>
+      <div class="code" id="code" title="Tap to copy">--------</div>
       <button class="copybtn" id="copyBtn">📋 Copy Code</button>
+      <div class="tip">Tip: code par tap karo — khud bhi copy ho jayega.</div>
+      <div class="warn">⚠️ <b>Code kuch hi minutes mein expire ho jata hai — fresh code banao aur foran enter karo.</b> WhatsApp Settings mein check karo ke account ka number wohi hai jis ke liye code banaya hai. Phir bhi fail ho to doosra spare number try karo.</div>
     </div>
     <div class="msg ok" id="pairStatus" style="text-align:center"></div>
+    <div class="success" id="successBox"><span class="confetti" id="confetti"></span>🎉 Paired! Bot connected — you can close this page.</div>
   </div>
 
   <div class="card">
     <h2>How to Link</h2>
     <ol class="steps">
-      <li>Open <b>WhatsApp</b> on your phone</li>
-      <li>Go to <b>Linked devices</b></li>
-      <li>Tap <b>Link a device</b>, then <b>Link with phone number instead</b></li>
-      <li>Enter the <b>8-digit code</b> above</li>
-      <li>Wait for <b>AYAN XD MINI BOT</b> to connect ✅</li>
+      <li><span class="sn">1</span><span>Open <b>WhatsApp</b> on your phone</span></li>
+      <li><span class="sn">2</span><span>Go to <b>Linked devices</b></span></li>
+      <li><span class="sn">3</span><span>Tap <b>Link a device</b>, then <b>Link with phone number instead</b></span></li>
+      <li><span class="sn">4</span><span>Enter the <b>8-digit code</b> above — in the WhatsApp of the <b>same number</b></span></li>
+      <li><span class="sn">5</span><span>Wait for <b>AYAN XD MINI BOT</b> to connect ✅</span></li>
     </ol>
   </div>
 
@@ -155,7 +293,8 @@
   </div>
 
   <footer>
-    <b>AYAN XD MINI BOT</b> &bull; Pairing Panel v1.0<br>
+    <b>AYAN XD MINI BOT</b> &bull; Pairing Panel v1.1<br>
+    <span class="fun">Fast. Free. Fun. ⚡</span><br>
     Your number is used only to pair this bot. Never share your code with anyone.
   </footer>
 </div>
@@ -163,14 +302,14 @@
 <script src="config.js"></script>
 <script>
 (function () {
+  // Fallback list (same-origin only — server ids, never URLs).
   var servers = (window.PAIRING_SERVERS && window.PAIRING_SERVERS.length)
     ? window.PAIRING_SERVERS.slice()
-    : [
-      { id: 'server1', name: 'Server 1', url: '' },
-      { id: 'server2', name: 'Server 2', url: '' }
-    ];
+    : [{ id: 'server1', name: 'Server 1', local: true }];
+  var health = {}; // id -> 'on' | 'off' | 'checking'
   var selected = servers[0];
   var currentNumber = null;
+  var currentServerId = null;
   var statusTimer = null;
 
   var serversEl = document.getElementById('servers');
@@ -180,59 +319,107 @@
   var codeCard = document.getElementById('codeCard');
   var codeEl = document.getElementById('code');
   var pairStatusEl = document.getElementById('pairStatus');
+  var successBox = document.getElementById('successBox');
+  var confettiEl = document.getElementById('confetti');
   var healthDot = document.getElementById('healthDot');
   var healthText = document.getElementById('healthText');
 
-  function apiBase(server) {
-    return (server && server.url) ? server.url.replace(/\/$/, '') : '';
+  function setStep(n) {
+    var steps = document.querySelectorAll('#stepsTrack .step');
+    steps.forEach(function (el) {
+      var s = parseInt(el.getAttribute('data-step'), 10);
+      el.classList.toggle('done', s < n);
+      el.classList.toggle('active', s === n);
+    });
   }
   function setMsg(text, cls) {
     msgEl.textContent = text;
     msgEl.className = 'msg ' + (cls || 'info');
+  }
+  function healthLabel(s) {
+    if (health[s.id] === 'on') return 'Online — ready to pair';
+    if (health[s.id] === 'off') return 'Offline right now';
+    return 'Checking…';
   }
   function renderServers() {
     serversEl.innerHTML = '';
     servers.forEach(function (s) {
       var div = document.createElement('div');
       div.className = 'server' + (s === selected ? ' sel' : '');
+      var dotCls = health[s.id] === 'on' ? 'on' : (health[s.id] === 'off' ? 'off' : '');
+      var tag = '', tagCls = '';
+      if (s === selected) { tag = 'SELECTED'; tagCls = ''; }
+      else if (health[s.id] === 'on') { tag = 'LIVE'; tagCls = 'live'; }
+      else if (health[s.id] === 'off') { tag = 'DOWN'; tagCls = 'down'; }
       div.innerHTML =
-        '<span class="dot" data-dot="' + s.id + '"></span>' +
+        '<span class="dot ' + dotCls + '"></span>' +
         '<span><span class="name"></span><div class="sub"></div></span>' +
-        '<span class="tag">PAIRING</span>';
+        (tag ? '<span class="tag ' + tagCls + '">' + tag + '</span>' : '');
       div.querySelector('.name').textContent = s.name;
-      div.querySelector('.sub').textContent = s.url ? s.url : 'This deployment';
-      div.onclick = function () { selected = s; renderServers(); checkHealth(); };
+      div.querySelector('.sub').textContent = healthLabel(s);
+      div.onclick = function () {
+        selected = s;
+        renderServers();
+        checkHealth();
+        if (numEl.value.replace(/[^0-9]/g, '').length >= 7) setStep(2); else setStep(1);
+      };
       serversEl.appendChild(div);
     });
   }
   function markServerDown(id) {
-    var d = serversEl.querySelector('[data-dot="' + id + '"]');
-    if (d) d.classList.add('off');
+    health[id] = 'off';
+    renderServers();
   }
   function checkHealth() {
-    var base = apiBase(selected);
-    fetch(base + '/api/health')
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.ok) {
+    var id = selected.id;
+    fetch('/api/health?server=' + encodeURIComponent(id))
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+      .then(function (res) {
+        if (res.body && res.body.ok) {
+          health[id] = 'on';
           healthDot.classList.remove('off');
-          healthText.textContent = 'Backend online — ' + selected.name + ' (v' + (j.version || '?') + ')';
+          healthText.textContent = 'Backend online — ' + selected.name + ' (v' + (res.body.version || '?') + ')';
         } else { throw new Error('bad health'); }
+        renderServers();
       })
       .catch(function () {
+        health[id] = 'off';
         healthDot.classList.add('off');
-        healthText.textContent = 'Backend unreachable — ' + selected.name;
-        markServerDown(selected.id);
+        healthText.textContent = 'Backend unreachable — ' + selected.name + '. Try another server.';
+        renderServers();
       });
   }
+  function checkAllHealth() {
+    servers.forEach(function (s) {
+      health[s.id] = 'checking';
+      fetch('/api/health?server=' + encodeURIComponent(s.id))
+        .then(function (r) { return r.json(); })
+        .then(function (j) { health[s.id] = (j && j.ok) ? 'on' : 'off'; renderServers(); })
+        .catch(function () { health[s.id] = 'off'; renderServers(); });
+    });
+  }
+  function burstConfetti() {
+    var colors = ['#f5c518', '#ffe98a', '#2fd47c', '#ffffff', '#d4af37'];
+    confettiEl.innerHTML = '';
+    for (var i = 0; i < 18; i++) {
+      var s = document.createElement('i');
+      s.style.left = (4 + Math.random() * 92) + '%';
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = (Math.random() * 0.5) + 's';
+      confettiEl.appendChild(s);
+    }
+  }
   function pollStatus() {
-    if (!currentNumber) return;
-    fetch(apiBase(selected) + '/api/status/' + encodeURIComponent(currentNumber))
+    if (!currentNumber || !currentServerId) return;
+    fetch('/api/status/' + encodeURIComponent(currentNumber) + '?server=' + encodeURIComponent(currentServerId))
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j || !j.ok) return;
         if (j.status === 'paired') {
-          pairStatusEl.textContent = '✅ Paired! Bot connected — you can close this page.';
+          pairStatusEl.textContent = '';
+          successBox.classList.add('show');
+          burstConfetti();
+          setStep(3);
           if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
         } else if (j.status === 'expired' || j.status === 'failed') {
           pairStatusEl.textContent = 'Code expired — press GENERATE PAIR CODE again for a fresh code.';
@@ -252,14 +439,16 @@
     btn.textContent = '⏳ Generating… (up to 2 min)';
     setMsg('WhatsApp se code mang rahe hain — please wait, page band mat karo…', 'info');
     codeCard.style.display = 'none';
+    successBox.classList.remove('show');
+    setStep(2);
     if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
 
     var ctrl = new AbortController();
     var to = setTimeout(function () { ctrl.abort(); }, 150000);
-    fetch(apiBase(selected) + '/api/pair', {
+    fetch('/api/pair', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ number: number }),
+      body: JSON.stringify({ number: number, server: selected.id }),
       signal: ctrl.signal
     })
       .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
@@ -270,16 +459,21 @@
         var j = res.body;
         if (j && j.ok && j.code) {
           currentNumber = number;
+          currentServerId = selected.id;
           codeEl.textContent = j.code;
           codeCard.style.display = 'block';
-          pairStatusEl.textContent = 'Enter this code in WhatsApp now — waiting for link…';
+          pairStatusEl.innerHTML = 'Enter this code in WhatsApp now — <span class="waiting">waiting for link</span>';
           setMsg('Code mil gaya! Upar wale steps follow karo.', 'ok');
+          setStep(3);
           codeCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
           statusTimer = setInterval(pollStatus, 5000);
         } else if (j && j.alreadyPaired) {
           setMsg(j.error || 'Number pehle se paired hai.', 'ok');
         } else {
           setMsg((j && j.error) || 'Pairing nahi ho saki. Dobara try karo.', 'err');
+          if (res.status === 502 && j && j.error && j.error.indexOf('is down right now') !== -1) {
+            markServerDown(selected.id);
+          }
         }
       })
       .catch(function (e) {
@@ -292,27 +486,65 @@
       });
   };
 
-  document.getElementById('copyBtn').onclick = function () {
-    var code = codeEl.textContent;
-    if (!code || code.indexOf('-') === -1) return;
-    function done() { pairStatusEl.textContent = 'Code copied! 📋'; }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(done, function () { fallback(); });
-    } else { fallback(); }
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = code; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (_) {}
-      document.body.removeChild(ta);
+  var copyBtn = document.getElementById('copyBtn');
+  function copyCode() {
+    var code = codeEl.textContent.trim();
+    if (!code || code === '--------') return;
+    function done() {
+      copyBtn.textContent = '✓ Copied!';
+      pairStatusEl.textContent = 'Copied! Ab WhatsApp mein paste karo. 📋';
+      setTimeout(function () { copyBtn.textContent = '📋 Copy Code'; }, 2500);
     }
-  };
+    function fail() {
+      pairStatusEl.textContent = 'Copy nahi hua — code ko long-press karke manually copy karo.';
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function () { fallbackCopy(code, done, fail); });
+    } else {
+      fallbackCopy(code, done, fail);
+    }
+  }
+  // Mobile-safe fallback: the textarea must be focusable + selected
+  // (display:none / unfocused textareas silently fail on mobile Chrome).
+  function fallbackCopy(text, done, fail) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (_) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    if (ok) done(); else fail();
+  }
+  copyBtn.onclick = copyCode;
+  // The code itself is tappable/selectable too — one tap selects it all.
+  codeEl.onclick = copyCode;
 
   numEl.addEventListener('input', function () {
     numEl.value = numEl.value.replace(/[^0-9]/g, '').slice(0, 15);
+    if (numEl.value.length >= 7) setStep(2);
+  });
+
+  document.querySelectorAll('.chip').forEach(function (chip) {
+    chip.onclick = function () {
+      var c = chip.getAttribute('data-code');
+      var cur = numEl.value.replace(/[^0-9]/g, '');
+      if (cur.indexOf(c) !== 0) numEl.value = c + cur;
+      numEl.focus();
+      setStep(2);
+    };
   });
 
   renderServers();
-  // Prefer the backend's own server list when it has one.
+  // The backend's own server list wins (generic labels only).
   fetch('/api/servers')
     .then(function (r) { return r.json(); })
     .then(function (j) {
@@ -323,7 +555,7 @@
       }
     })
     .catch(function () { /* config.js list stands */ })
-    .finally(function () { checkHealth(); });
+    .finally(function () { checkAllHealth(); checkHealth(); });
 })();
 </script>
 </body>

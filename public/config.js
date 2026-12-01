@@ -1,14 +1,14 @@
-/* AYAN XD Pairing Panel — deployer config.
+/* AYAN XD Pairing Panel — deployer config (fallback only).
  *
- * Edit this file on each deployment to point the server picker at the
- * real backends. Leave a url empty ('') to use the same origin (the
- * deployment this page itself is served from) — that is the default,
- * so one deployment works standalone with no edits at all.
+ * This is ONLY a fallback if the backend's GET /api/servers cannot be
+ * reached. The real picker list always comes from the backend.
  *
- * The live backend can also override this list via the SERVERS_JSON
- * env var (GET /api/servers); if the backend returns a list, it wins.
+ * SECURITY: never put backend URLs in this file (or any file under
+ * public/). Upstream deployment URLs live ONLY in the server-side
+ * UPSTREAMS_JSON env var — the browser only ever sees generic labels
+ * like "Server 1" and talks to its own origin.
  */
 window.PAIRING_SERVERS = [
-  { id: 'server1', name: 'Server 1', url: '' },
-  { id: 'server2', name: 'Server 2', url: '' }
+  { id: 'server1', name: 'Server 1', local: true },
+  { id: 'server2', name: 'Server 2', local: false }
 ];
